@@ -1,0 +1,185 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidRunnerId(id) {
+      return id in ['bolt', 'nova', 'blaze', 'zenith'];
+    }
+
+    function isValidBoardId(id) {
+      return id in ['cyan_blade', 'solar_flare', 'phantom_x', 'hyper_neon'];
+    }
+
+    function isValidPlayerProfile(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.userId == request.auth.uid &&
+             data.displayName is string &&
+             data.displayName.size() >= 1 &&
+             data.displayName.size() <= 50 &&
+             data.highScore is int &&
+             data.highScore >= 0 &&
+             data.highScore <= 1000000000 &&
+             data.totalCoins is int &&
+             data.totalCoins >= 0 &&
+             data.totalCoins <= 1000000000 &&
+             data.totalDistanceMeters is int &&
+             data.totalDistanceMeters >= 0 &&
+             data.totalDistanceMeters <= 1000000000 &&
+             data.totalRuns is int &&
+             data.totalRuns >= 0 &&
+             data.totalRuns <= 100000000 &&
+             data.selectedRunnerId is string &&
+             data.selectedRunnerId.size() <= 32 &&
+             isValidRunnerId(data.selectedRunnerId) &&
+             data.selectedBoardId is string &&
+             data.selectedBoardId.size() <= 32 &&
+             isValidBoardId(data.selectedBoardId) &&
+             data.unlockedRunners is list &&
+             data.unlockedRunners.size() >= 1 &&
+             data.unlockedRunners.size() <= 10 &&
+             data.unlockedRunners[0] is string &&
+             data.unlockedBoards is list &&
+             data.unlockedBoards.size() >= 1 &&
+             data.unlockedBoards.size() <= 10 &&
+             data.unlockedBoards[0] is string &&
+             data.magnetLevel is int &&
+             data.magnetLevel >= 1 &&
+             data.magnetLevel <= 5 &&
+             data.jetpackLevel is int &&
+             data.jetpackLevel >= 1 &&
+             data.jetpackLevel <= 5 &&
+             data.multiplierLevel is int &&
+             data.multiplierLevel >= 1 &&
+             data.multiplierLevel <= 5 &&
+             data.createdAt is timestamp &&
+             data.createdAt <= request.time &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
+    function isValidRunRecord(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.userId == request.auth.uid &&
+             data.score is int &&
+             data.score >= 0 &&
+             data.score <= 1000000000 &&
+             data.distanceMeters is int &&
+             data.distanceMeters >= 0 &&
+             data.distanceMeters <= 100000000 &&
+             data.coinsCollected is int &&
+             data.coinsCollected >= 0 &&
+             data.coinsCollected <= 10000000 &&
+             data.runnerId is string &&
+             data.runnerId.size() >= 1 &&
+             data.runnerId.size() <= 32 &&
+             isValidRunnerId(data.runnerId) &&
+             data.boardId is string &&
+             data.boardId.size() >= 1 &&
+             data.boardId.size() <= 32 &&
+             isValidBoardId(data.boardId) &&
+             data.maxCombo is int &&
+             data.maxCombo >= 0 &&
+             data.maxCombo <= 1000000 &&
+             data.createdAt is timestamp &&
+             data.createdAt <= request.time;
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+
+      allow create: if isValidId(userId) &&
+                       isOwner(userId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'displayName', 'highScore', 'totalCoins',
+                         'totalDistanceMeters', 'totalRuns', 'selectedRunnerId',
+                         'selectedBoardId', 'unlockedRunners', 'unlockedBoards',
+                         'magnetLevel', 'jetpackLevel', 'multiplierLevel',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'displayName', 'highScore', 'totalCoins',
+                         'totalDistanceMeters', 'totalRuns', 'selectedRunnerId',
+                         'selectedBoardId', 'unlockedRunners', 'unlockedBoards',
+                         'magnetLevel', 'jetpackLevel', 'multiplierLevel',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidPlayerProfile(incoming(), userId);
+
+      allow update: if isValidId(userId) &&
+                       isOwner(userId) &&
+                       isValidPlayerProfile(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         // Action 1: Record completed run stats
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'highScore', 'totalCoins', 'totalDistanceMeters', 'totalRuns', 'updatedAt'
+                         ]) ||
+                         // Action 2: Shop unlock or gear equip
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'totalCoins', 'selectedRunnerId', 'selectedBoardId',
+                           'unlockedRunners', 'unlockedBoards', 'updatedAt'
+                         ]) ||
+                         // Action 3: Upgrade power-up
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'totalCoins', 'magnetLevel', 'jetpackLevel', 'multiplierLevel', 'updatedAt'
+                         ]) ||
+                         // Action 4: Update display name
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'displayName', 'updatedAt'
+                         ])
+                       );
+
+      allow delete: if false;
+
+      match /runs/{runId} {
+        allow get: if isValidId(userId) && isValidId(runId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId);
+
+        allow create: if isValidId(userId) &&
+                         isValidId(runId) &&
+                         isOwner(userId) &&
+                         existsAfter(/databases/$(database)/documents/users/$(userId)) &&
+                         incoming().keys().hasAll([
+                           'userId', 'score', 'distanceMeters', 'coinsCollected',
+                           'runnerId', 'boardId', 'maxCombo', 'createdAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'score', 'distanceMeters', 'coinsCollected',
+                           'runnerId', 'boardId', 'maxCombo', 'createdAt'
+                         ]) &&
+                         isValidRunRecord(incoming(), userId);
+
+        allow update: if false;
+        allow delete: if isValidId(userId) && isValidId(runId) && isOwner(userId);
+      }
+    }
+  }
+}

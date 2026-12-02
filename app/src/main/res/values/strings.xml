@@ -1,0 +1,18 @@
+<resources>
+    <string name="app_name">Metro Dash</string>
+    <string name="sign_in_title">METRO DASH 3D</string>
+    <string name="sign_in_subtitle">Swipe to dodge express trains, ride hoverboards, and sync your high scores across devices.</string>
+    <string name="sign_in_google">Sign in with Google</string>
+    <string name="tap_to_run">TAP TO RUN</string>
+    <string name="shop_title">GEAR &amp; UPGRADES</string>
+    <string name="pause_title">PAUSED</string>
+    <string name="resume_game">RESUME</string>
+    <string name="restart_game">RESTART RUN</string>
+    <string name="home_menu">MAIN MENU</string>
+    <string name="game_over_title">WIPEOUT!</string>
+    <string name="new_best_badge">NEW HIGH SCORE!</string>
+    <string name="run_again">RUN AGAIN</string>
+    <string name="sign_out">Sign Out</string>
+    <string name="hoverboard_hint">Double-tap anywhere for Hoverboard Shield</string>
+    <string name="swipe_hint">Swipe Left/Right to switch lanes • Up to jump • Down to roll</string>
+</resources>

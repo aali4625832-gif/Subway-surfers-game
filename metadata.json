@@ -1,0 +1,6 @@
+{
+  "name": "Metro Dash",
+  "description": "3D endless subway runner game with smooth swipe controls, dynamic obstacles, power-ups, and cloud progress sync.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

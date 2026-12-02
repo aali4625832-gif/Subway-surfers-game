@@ -1,0 +1,154 @@
+{
+  "entities": {
+    "PlayerProfile": {
+      "title": "PlayerProfile",
+      "description": "Authenticated runner career stats, wallet coins, unlocked characters/hoverboards, and power-up upgrade levels.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the player."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Runner display name."
+        },
+        "highScore": {
+          "type": "integer",
+          "description": "All-time highest score achieved."
+        },
+        "totalCoins": {
+          "type": "integer",
+          "description": "Spendable coin balance."
+        },
+        "totalDistanceMeters": {
+          "type": "integer",
+          "description": "Cumulative distance run in meters."
+        },
+        "totalRuns": {
+          "type": "integer",
+          "description": "Total completed runs."
+        },
+        "selectedRunnerId": {
+          "type": "string",
+          "description": "Currently equipped runner character ID."
+        },
+        "selectedBoardId": {
+          "type": "string",
+          "description": "Currently equipped hoverboard ID."
+        },
+        "unlockedRunners": {
+          "type": "string",
+          "description": "Bounded list of unlocked runner IDs."
+        },
+        "unlockedBoards": {
+          "type": "string",
+          "description": "Bounded list of unlocked hoverboard IDs."
+        },
+        "magnetLevel": {
+          "type": "integer",
+          "description": "Coin Magnet upgrade level (1-5)."
+        },
+        "jetpackLevel": {
+          "type": "integer",
+          "description": "Jetpack / Boost upgrade level (1-5)."
+        },
+        "multiplierLevel": {
+          "type": "integer",
+          "description": "Score Multiplier upgrade level (1-5)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was created (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last profile update (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "highScore",
+        "totalCoins",
+        "totalDistanceMeters",
+        "totalRuns",
+        "selectedRunnerId",
+        "selectedBoardId",
+        "unlockedRunners",
+        "unlockedBoards",
+        "magnetLevel",
+        "jetpackLevel",
+        "multiplierLevel",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "RunRecord": {
+      "title": "RunRecord",
+      "description": "Individual completed endless runner session record.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the player."
+        },
+        "score": {
+          "type": "integer",
+          "description": "Final run score."
+        },
+        "distanceMeters": {
+          "type": "integer",
+          "description": "Distance covered in meters."
+        },
+        "coinsCollected": {
+          "type": "integer",
+          "description": "Coins collected during this run."
+        },
+        "runnerId": {
+          "type": "string",
+          "description": "Runner used in this run."
+        },
+        "boardId": {
+          "type": "string",
+          "description": "Hoverboard used in this run."
+        },
+        "maxCombo": {
+          "type": "integer",
+          "description": "Highest coin/dodge streak in the run."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of run completion (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "score",
+        "distanceMeters",
+        "coinsCollected",
+        "runnerId",
+        "boardId",
+        "maxCombo",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/PlayerProfile"
+      },
+      "description": "Player career profile, currency, unlocks, and upgrades."
+    },
+    "/users/{userId}/runs/{runId}": {
+      "schema": {
+        "$ref": "#/entities/RunRecord"
+      },
+      "description": "Recent completed runs for the authenticated player."
+    }
+  }
+}
